@@ -230,7 +230,10 @@ func BuildMoreStats(idxHashes IndexedHashes) BuiltStats {
 			hashStat := HashStat{count: len(pair.Value), hash: pair.Key, users: pair.Value}
 			builtStats.duplicatedHashes[pair.Key] = hashStat
 			builtStats.ntlmCsvRecords = append(builtStats.ntlmCsvRecords, []string{strconv.Itoa(len(pair.Value)), pair.Key, strings.Join(pair.Value, " - ")})
-			maskedHash := pair.Key[:4] + strings.Repeat("*", 14) + pair.Key[28:]
+			maskedHash := pair.Key
+			if len(pair.Key) >= 32 {
+				maskedHash = pair.Key[:4] + strings.Repeat("*", 14) + pair.Key[28:]
+			}
 			builtStats.latexLines = append(builtStats.latexLines, fmt.Sprintf("\t\t%s & %d \\\\\n", maskedHash, len(pair.Value)))
 		}
 	}
