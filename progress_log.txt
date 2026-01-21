@@ -130,5 +130,50 @@ TASK EXECUTION LOG
 
 ================================================================================
 
-Progress: 2/19 tasks completed (10.5%)
-P0 Critical: 2/6 completed
+[T003] Fix ToPairs function bug causing nil entries - COMPLETED (2026-01-21)
+    Priority: P0 (Critical)
+    Category: Bug Fix
+    Complexity: Low
+
+    Changes Made:
+    - Updated ToPairs function (line 360) to initialize slice with 0 length and correct capacity
+    - Used make([]KeyValue[K, V], 0, len(slice)) instead of make([]KeyValue[K, V], len(slice))
+
+    Files Modified:
+    - main.go (1 line changed)
+
+    Verification:
+    ✓ go build -v: Successful compilation
+    ✓ No compilation errors
+
+    Status: ✅ COMPLETE
+
+    Notes: Fixed logic error where append() was adding items after initial zero-valued entries.
+
+================================================================================
+
+[T004] Add missing error handling in WriteToCSV - COMPLETED (2026-01-21)
+    Priority: P0 (Critical)
+    Category: Bug Fix
+    Complexity: Low
+
+    Changes Made:
+    - Added defer csvFile.Close() to ensure file resource is released
+    - Added error checking for csvWriter.WriteAll()
+    - Added csvWriter.Flush() and error checking via csvWriter.Error()
+
+    Files Modified:
+    - main.go (12 lines changed)
+
+    Verification:
+    ✓ go build -v: Successful compilation
+    ✓ No compilation errors
+
+    Status: ✅ COMPLETE
+
+    Notes: Improved robustness of CSV writing by properly handling errors and closing file handles.
+
+================================================================================
+
+Progress: 4/19 tasks completed (21.1%)
+P0 Critical: 4/6 completed

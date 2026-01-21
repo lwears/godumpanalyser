@@ -253,10 +253,18 @@ func WriteToCSV(records [][]string, filename string) error {
 	if err != nil {
 		return fmt.Errorf("error creating file: %s", filename)
 	}
+	defer csvFile.Close()
 
 	csvWriter := csv.NewWriter(csvFile)
 
-	csvWriter.WriteAll(records)
+	if err := csvWriter.WriteAll(records); err != nil {
+		return fmt.Errorf("error writing to csv: %w", err)
+	}
+
+	csvWriter.Flush()
+	if err := csvWriter.Error(); err != nil {
+		return fmt.Errorf("error flushing csv writer: %w", err)
+	}
 
 	color.New(color.Bold, color.FgYellow).Printf("\nCSV File: %q saved", filename)
 
