@@ -164,6 +164,7 @@ func LoadFileAndProcess(secretsFile string, includeDisabled bool, stats *Stats, 
 	sc := bufio.NewScanner(file)
 
 	errCount := 0
+	// concurrent processing opportunity here (T019)
 	for sc.Scan() {
 		ph, err := ParseHash(sc.Text(), stats.admins)
 		if err != nil {
