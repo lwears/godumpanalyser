@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"reflect"
 	"slices"
 	"strings"
@@ -368,4 +369,86 @@ func TestFindDuplicateAdmins(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestIntegration(t *testing.T) {
+	// Create temporary secrets file
+	// Using valid 32-char NTLM hashes to pass ParseHash validation
+	hash1 := "31d6cfe0d16ae931b73c59d7e0c089c0"
+	hash2 := "55555555555555555555555555555555"
+
+	secretsContent := "CORP\\admin1:500:aad3b435b51404eeaad3b435b51404ee:" + hash1 + ":::enabled\n" +
+		"CORP\\user1:1100:aad3b435b51404eeaad3b435b51404ee:" + hash1 + ":::enabled\n" +
+		"CORP\\user2:1101:aad3b435b51404eeaad3b435b51404ee:" + hash2 + ":::enabled\n" +
+		"CORP\\comp1$:1102:aad3b435b51404eeaad3b435b51404ee:" + hash2 + ":::enabled\n" +
+		"CORP\\disabled1:1103:aad3b435b51404eeaad3b435b51404ee:" + hash1 + ":::disabled\n"
+
+	secretsFile, err := os.CreateTemp("", "secrets*.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.Remove(secretsFile.Name())
+	if _, err := secretsFile.WriteString(secretsContent); err != nil {
+		t.Fatal(err)
+	}
+	secretsFile.Close()
+
+	// Create temporary admins file
+	adminsContent := "admin1\n"
+	adminsFile, err := os.CreateTemp("", "admins*.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.Remove(adminsFile.Name())
+	if _, err := adminsFile.WriteString(adminsContent); err != nil {
+		t.Fatal(err)
+	}
+	adminsFile.Close()
+
+	// Run processing logic
+	stats := Stats{
+		admins: make(map[string]string),
+	}
+	indexedHashes := make(IndexedHashes)
+
+	// Test 1: Without disabled accounts
+	if err := LoadAdmins(adminsFile.Name(), &stats); err != nil {
+		t.Errorf("LoadAdmins failed: %v", err)
+	}
+
+	if err := LoadFileAndProcess(secretsFile.Name(), false, &stats, indexedHashes); err != nil {
+		t.Errorf("LoadFileAndProcess failed: %v", err)
+	}
+
+	builtStats := BuildDuplicateHashStats(indexedHashes, 2)
+	duplicatedAdmins := FindDuplicateAdmins(builtStats.duplicatedHashes, stats.admins)
+
+	// Verify stats
+	if stats.hashes != 5 {
+		t.Errorf("Expected 5 hashes, got %d", stats.hashes)
+	}
+	if stats.enabledAccounts != 4 {
+		t.Errorf("Expected 4 enabled accounts, got %d", stats.enabledAccounts)
+	}
+	if stats.disabledAccounts != 1 {
+		t.Errorf("Expected 1 disabled account, got %d", stats.disabledAccounts)
+	}
+	if stats.computerAccounts != 1 {
+		t.Errorf("Expected 1 computer account, got %d", stats.computerAccounts)
+	}
+
+	// Verify duplicated hashes (hash1 should have 2 enabled occurrences, hash2 should have 2 enabled occurrences)
+	if len(builtStats.duplicatedHashes) != 2 {
+		t.Errorf("Expected 2 duplicated hashes, got %d", len(builtStats.duplicatedHashes))
+	}
+
+	// Verify admin detection
+	if len(duplicatedAdmins) != 1 || duplicatedAdmins[0] != "admin1" {
+		t.Errorf("Expected admin1 to be duplicated admin, got %v", duplicatedAdmins)
+	}
+
+	// Clean up generated files from WriteToCSV/WriteLaTeX if they exist
+	defer os.Remove("duplicate_hashes.csv")
+	defer os.Remove("lm_hashes.csv")
+	defer os.Remove("latex_table.txt")
 }
