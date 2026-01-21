@@ -19,7 +19,7 @@ const BLANK_NTLM = "31d6cfe0d16ae931b73c59d7e0c089c0"
 
 const BLANK_LM = "aad3b435b51404eeaad3b435b51404ee"
 
-const LATEX_FILENMAE = "latex_table.txt"
+const LATEX_FILENAME = "latex_table.txt"
 
 type Options struct {
 	SecretsFile     string
@@ -73,7 +73,7 @@ func main() {
 
 	opts, err := ReadOptions()
 	if err != nil {
-		log.Fatal()
+		log.Fatal(err)
 	}
 
 	if err := LoadAdmins(opts.AdminsFile, &stats); err != nil {
@@ -265,7 +265,7 @@ func WriteToCSV(records [][]string, filename string) error {
 
 func WriteLaTeX(lines []string) error {
 	builder := strings.Builder{}
-	latexFile, err := os.Create(LATEX_FILENMAE)
+	latexFile, err := os.Create(LATEX_FILENAME)
 	if err != nil {
 		return fmt.Errorf("error creating file: %s", err)
 	}
@@ -278,7 +278,7 @@ func WriteLaTeX(lines []string) error {
 
 	latexFile.WriteString(latexString)
 
-	color.New(color.Bold, color.FgYellow).Printf("\nLatex Table output to %q\n", LATEX_FILENMAE)
+	color.New(color.Bold, color.FgYellow).Printf("\nLatex Table output to %q\n", LATEX_FILENAME)
 
 	return nil
 }
