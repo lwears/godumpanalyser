@@ -219,9 +219,31 @@ TASK EXECUTION LOG
 
 ================================================================================
 
-Progress: 12/19 tasks completed (63.2%)
+Progress: 14/19 tasks completed (73.7%)
 P0 Critical: 6/6 completed
 P1 High: 6/6 completed
+P2 Medium: 2/4 completed
+
+================================================================================
+
+[T014] Remove unused SHARED_HASHES constant - COMPLETED (2026-01-21)
+    Priority: P2 (Medium)
+    Category: Quality
+    Complexity: Trivial
+
+    Changes Made:
+    - Removed SHARED_HASHES constant from latex.go as it was unused in the codebase.
+
+    Files Modified:
+    - latex.go (12 lines removed)
+
+    Verification:
+    ✓ go build -v: Successful compilation
+    ✓ go test -v: All 19 tests passing
+
+    Status: ✅ COMPLETE
+
+    Notes: Cleaned up dead code in LaTeX template definitions.
 
 ================================================================================
 
@@ -367,3 +389,27 @@ P1 High: 6/6 completed
 
     Notes: Verified the detection of administrative accounts sharing passwords with 
     other accounts in the dump.
+
+[T013] Rename BuildMoreStats to descriptive name - COMPLETED (2026-01-21)
+    Priority: P2 (Medium)
+    Category: Refactoring
+    Complexity: Trivial
+
+    Changes Made:
+    - Renamed BuildMoreStats to BuildDuplicateHashStats in main.go
+    - Updated call site in main()
+    - Renamed TestBuildMoreStats to TestBuildDuplicateHashStats in main_test.go
+    - Updated all BuildMoreStats references in main_test.go
+
+    Files Modified:
+    - main.go (2 lines changed)
+    - main_test.go (3 lines changed)
+
+    Verification:
+    ✓ go build -v: Successful compilation
+    ✓ go test -v: All 19 tests passing (including TestBuildDuplicateHashStats)
+
+    Status: ✅ COMPLETE
+
+    Notes: Improved code readability by using a more descriptive name for the 
+    duplicate hash analysis logic.
