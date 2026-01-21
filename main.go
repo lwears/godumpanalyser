@@ -25,6 +25,7 @@ type Options struct {
 	SecretsFile     string
 	AdminsFile      string
 	IncludeDisabled bool
+	Threshold       int
 }
 
 type HashStat struct {
@@ -84,7 +85,7 @@ func main() {
 		log.Fatalf("Error loading secrets: %s", err)
 	}
 
-	builtStats := BuildDuplicateHashStats(indexedHashes)
+	builtStats := BuildDuplicateHashStats(indexedHashes, opts.Threshold)
 
 	duplicatedAdmins := FindDuplicateAdmins(builtStats.duplicatedHashes, stats.admins)
 
@@ -115,6 +116,7 @@ func ReadOptions() (*Options, error) {
 	}
 
 	flag.BoolVar(&cfg.IncludeDisabled, "all", false, "include disabled accounts in results")
+	flag.IntVar(&cfg.Threshold, "threshold", 2, "minimum number of occurrences to consider a hash duplicated")
 	flag.Parse()
 
 	cfg.SecretsFile = flag.Arg(0)
@@ -217,7 +219,7 @@ func (s *Stats) AddToStats(h Hash, all bool) {
 }
 
 // rename
-func BuildDuplicateHashStats(idxHashes IndexedHashes) BuiltStats {
+func BuildDuplicateHashStats(idxHashes IndexedHashes, threshold int) BuiltStats {
 	builtStats := BuiltStats{duplicatedHashes: make(map[string]HashStat), latexLines: make([]string, 0), ntlmCsvRecords: make([][]string, 0)}
 
 	pairs := ToPairs[string, []string](idxHashes)
@@ -227,7 +229,7 @@ func BuildDuplicateHashStats(idxHashes IndexedHashes) BuiltStats {
 	})
 
 	for _, pair := range pairs {
-		if len(pair.Value) > 1 {
+		if len(pair.Value) >= threshold {
 			hashStat := HashStat{count: len(pair.Value), hash: pair.Key, users: pair.Value}
 			builtStats.duplicatedHashes[pair.Key] = hashStat
 			builtStats.ntlmCsvRecords = append(builtStats.ntlmCsvRecords, []string{strconv.Itoa(len(pair.Value)), pair.Key, strings.Join(pair.Value, " - ")})
@@ -377,6 +379,3 @@ func ToPairs[K string, V any](slice map[K]V) []KeyValue[K, V] {
 	}
 	return pairs
 }
-
-// TODO:
-// -threshhold for duplicates count 2,3,4 / exclude default to more than 1

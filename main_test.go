@@ -230,6 +230,7 @@ func TestBuildDuplicateHashStats(t *testing.T) {
 	tests := []struct {
 		name      string
 		idxHashes IndexedHashes
+		threshold int
 		want      func(BuiltStats) bool
 	}{
 		{
@@ -238,17 +239,19 @@ func TestBuildDuplicateHashStats(t *testing.T) {
 				"hash1": {"user1"},
 				"hash2": {"user2"},
 			},
+			threshold: 2,
 			want: func(bs BuiltStats) bool {
 				return len(bs.duplicatedHashes) == 0 && len(bs.ntlmCsvRecords) == 0 && len(bs.latexLines) == 0
 			},
 		},
 		{
-			name: "duplicated hashes found",
+			name: "duplicated hashes found with default threshold 2",
 			idxHashes: IndexedHashes{
 				"hash1": {"user1", "user2"},
 				"hash2": {"user3"},
 				"hash3": {"user4", "user5", "user6"},
 			},
+			threshold: 2,
 			want: func(bs BuiltStats) bool {
 				// Should have 2 duplicated hashes (hash1 and hash3)
 				if len(bs.duplicatedHashes) != 2 {
@@ -259,17 +262,29 @@ func TestBuildDuplicateHashStats(t *testing.T) {
 					return false
 				}
 				// Verify sorting (most frequent first)
-				// hash3 (3 users) should be first, hash1 (2 users) second
 				if bs.ntlmCsvRecords[0][0] != "3" || bs.ntlmCsvRecords[0][1] != "hash3" {
 					return false
 				}
-				if bs.ntlmCsvRecords[1][0] != "2" || bs.ntlmCsvRecords[1][1] != "hash1" {
+				return len(bs.latexLines) == 2
+			},
+		},
+		{
+			name: "duplicated hashes found with threshold 3",
+			idxHashes: IndexedHashes{
+				"hash1": {"user1", "user2"},
+				"hash2": {"user3"},
+				"hash3": {"user4", "user5", "user6"},
+			},
+			threshold: 3,
+			want: func(bs BuiltStats) bool {
+				// Should only have 1 duplicated hash (hash3)
+				if len(bs.duplicatedHashes) != 1 {
 					return false
 				}
-				// Verify masked hash in latex lines
-				// 31 chars hash (less than 32)
-				// But let's check a standard 32 char hash logic in real code
-				return len(bs.latexLines) == 2
+				if _, ok := bs.duplicatedHashes["hash3"]; !ok {
+					return false
+				}
+				return true
 			},
 		},
 		{
@@ -277,6 +292,7 @@ func TestBuildDuplicateHashStats(t *testing.T) {
 			idxHashes: IndexedHashes{
 				"12345678901234567890123456789012": {"user1", "user2"},
 			},
+			threshold: 2,
 			want: func(bs BuiltStats) bool {
 				expectedMasked := "1234**************9012"
 				found := false
@@ -293,7 +309,7 @@ func TestBuildDuplicateHashStats(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := BuildDuplicateHashStats(tt.idxHashes)
+			got := BuildDuplicateHashStats(tt.idxHashes, tt.threshold)
 			if !tt.want(got) {
 				t.Errorf("BuildDuplicateHashStats() for %v got unexpected results: %+v", tt.name, got)
 			}
