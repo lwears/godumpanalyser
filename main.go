@@ -235,7 +235,7 @@ func BuildDuplicateHashStats(idxHashes IndexedHashes) BuiltStats {
 			if len(pair.Key) >= 32 {
 				maskedHash = pair.Key[:4] + strings.Repeat("*", 14) + pair.Key[28:]
 			}
-			builtStats.latexLines = append(builtStats.latexLines, fmt.Sprintf("\t\t%s & %d \\\\\n", maskedHash, len(pair.Value)))
+			builtStats.latexLines = append(builtStats.latexLines, "\t\t"+maskedHash+" & "+strconv.Itoa(len(pair.Value))+" \\\\\n")
 		}
 	}
 
