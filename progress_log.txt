@@ -493,3 +493,25 @@ P3 Low: 1/3 completed
 
     Notes: Users can now specify the minimum number of occurrences required 
     for a hash to be considered a duplicate, reducing noise in large dumps.
+
+[T018] Add integration tests with sample data - COMPLETED (2026-01-21)
+    Priority: P3 (Low)
+    Category: Testing
+    Complexity: High
+
+    Changes Made:
+    - Implemented TestIntegration in main_test.go
+    - Added logic to create temporary mock dump and admin files
+    - Verified end-to-end processing flow including hash parsing and admin matching
+    - Ensured cleanup of temporary files
+
+    Files Modified:
+    - main_test.go (83 lines added)
+
+    Verification:
+    ✓ go build -v: Successful compilation
+    ✓ go test -v: All 21 tests passing (including new integration test)
+
+    Status: ✅ COMPLETE
+
+    Notes: Integration tests provide confidence in the overall system flow beyond individual unit tests.
