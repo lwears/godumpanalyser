@@ -219,9 +219,9 @@ TASK EXECUTION LOG
 
 ================================================================================
 
-Progress: 9/19 tasks completed (47.4%)
+Progress: 12/19 tasks completed (63.2%)
 P0 Critical: 6/6 completed
-P1 High: 3/6 completed
+P1 High: 6/6 completed
 
 ================================================================================
 
@@ -319,3 +319,51 @@ P1 High: 3/6 completed
 
     Notes: Verified account statistics logic including edge cases like disabled 
     accounts and computer account filtering.
+
+[T011] Add unit tests for BuildMoreStats function - COMPLETED (2026-01-21)
+    Priority: P1 (High)
+    Category: Testing
+    Complexity: Medium
+
+    Changes Made:
+    - Implemented table-driven unit tests for BuildMoreStats in main_test.go
+    - Added 3 test cases covering:
+        - Filtering of non-duplicated hashes
+        - Correct identification and sorting of duplicated hashes (most frequent first)
+        - Masked hash generation logic for LaTeX output
+
+    Files Modified:
+    - main_test.go (added TestBuildMoreStats and strings import)
+
+    Verification:
+    ✓ go build -v: Successful compilation
+    ✓ go test -v: All 16 tests passing
+
+    Status: ✅ COMPLETE
+
+    Notes: BuildMoreStats logic is now verified, ensuring duplicate detection and 
+    formatting works as expected.
+
+[T012] Add unit tests for FindDuplicateAdmins function - COMPLETED (2026-01-21)
+    Priority: P1 (High)
+    Category: Testing
+    Complexity: Low
+
+    Changes Made:
+    - Implemented table-driven unit tests for FindDuplicateAdmins in main_test.go
+    - Added 3 test cases covering:
+        - Admin users with duplicated hashes
+        - Admins with unique hashes (correctly ignored)
+        - Hash case-insensitivity verification
+
+    Files Modified:
+    - main_test.go (added TestFindDuplicateAdmins and slices import)
+
+    Verification:
+    ✓ go build -v: Successful compilation
+    ✓ go test -v: All 19 tests passing
+
+    Status: ✅ COMPLETE
+
+    Notes: Verified the detection of administrative accounts sharing passwords with 
+    other accounts in the dump.

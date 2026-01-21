@@ -2,6 +2,7 @@ package main
 
 import (
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -294,6 +295,59 @@ func TestBuildMoreStats(t *testing.T) {
 			got := BuildMoreStats(tt.idxHashes)
 			if !tt.want(got) {
 				t.Errorf("BuildMoreStats() for %v got unexpected results: %+v", tt.name, got)
+			}
+		})
+	}
+}
+
+func TestFindDuplicateAdmins(t *testing.T) {
+	tests := []struct {
+		name      string
+		dupHashes DuplicatedHashes
+		admins    map[string]string
+		want      []string
+	}{
+		{
+			name: "admins with duplicated hashes",
+			dupHashes: DuplicatedHashes{
+				"hash1": {count: 2, hash: "hash1", users: []string{"user1", "admin1"}},
+				"hash2": {count: 3, hash: "hash2", users: []string{"user2", "admin2", "admin3"}},
+			},
+			admins: map[string]string{
+				"admin1": "hash1",
+				"admin2": "hash2",
+				"admin3": "hash2",
+				"admin4": "hash4", // Not duplicated
+			},
+			want: []string{"admin1", "admin2", "admin3"},
+		},
+		{
+			name:      "no admins with duplicated hashes",
+			dupHashes: DuplicatedHashes{"hash1": {count: 2}},
+			admins: map[string]string{
+				"admin1": "hash2",
+			},
+			want: []string{},
+		},
+		{
+			name: "case sensitivity check",
+			dupHashes: DuplicatedHashes{
+				"HASH1": {count: 2},
+			},
+			admins: map[string]string{
+				"ADMIN1": "HASH1",
+			},
+			want: []string{"admin1"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := FindDuplicateAdmins(tt.dupHashes, tt.admins)
+			slices.Sort(got)
+			slices.Sort(tt.want)
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("FindDuplicateAdmins() = %v, want %v", got, tt.want)
 			}
 		})
 	}
