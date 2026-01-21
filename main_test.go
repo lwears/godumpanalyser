@@ -123,3 +123,102 @@ func benchmarkFact(b *testing.B) {
 func BenchmarkFact20(b *testing.B) {
 	benchmarkFact(b)
 }
+
+func TestAddToStats(t *testing.T) {
+	tests := []struct {
+		name     string
+		hash     Hash
+		all      bool
+		expected func(*Stats) bool
+	}{
+		{
+			name: "enabled user, basic stats",
+			hash: Hash{
+				User:    "user1",
+				NTLM:    "31d6cfe0d16ae931b73c59d7e0c089c0",
+				LM:      "aad3b435b51404eeaad3b435b51404ee",
+				Enabled: true,
+				Domain:  "CORP",
+			},
+			all: false,
+			expected: func(s *Stats) bool {
+				return s.hashes == 1 && s.enabledAccounts == 1 && len(s.domains) == 1 && s.domains[0] == "corp"
+			},
+		},
+		{
+			name: "disabled user, all=false (should skip extra stats)",
+			hash: Hash{
+				User:    "user2",
+				NTLM:    "31d6cfe0d16ae931b73c59d7e0c089c0",
+				LM:      "aad3b435b51404eeaad3b435b51404ee",
+				Enabled: false,
+			},
+			all: false,
+			expected: func(s *Stats) bool {
+				return s.hashes == 1 && s.disabledAccounts == 1 && s.blankPasswords == 0
+			},
+		},
+		{
+			name: "disabled user, all=true (should include extra stats)",
+			hash: Hash{
+				User:    "user2",
+				NTLM:    "31d6cfe0d16ae931b73c59d7e0c089c0", // Blank password NTLM
+				LM:      "aad3b435b51404eeaad3b435b51404ee",
+				Enabled: false,
+			},
+			all: true,
+			expected: func(s *Stats) bool {
+				return s.hashes == 1 && s.disabledAccounts == 1 && s.blankPasswords == 1
+			},
+		},
+		{
+			name: "computer account",
+			hash: Hash{
+				User:       "comp$",
+				isComputer: true,
+				Enabled:    true,
+			},
+			all: false,
+			expected: func(s *Stats) bool {
+				return s.computerAccounts == 1
+			},
+		},
+		{
+			name: "admin user tracking",
+			hash: Hash{
+				User:    "admin1",
+				NTLM:    "hash1",
+				isAdmin: true,
+				Enabled: true,
+			},
+			all: false,
+			expected: func(s *Stats) bool {
+				return s.admins["admin1"] == "hash1"
+			},
+		},
+		{
+			name: "LM hash present",
+			hash: Hash{
+				User:    "user3",
+				LM:      "not-blank-lm",
+				Enabled: true,
+			},
+			all: false,
+			expected: func(s *Stats) bool {
+				return len(s.lmHashes) == 1 && s.lmHashes[0][0] == "user3"
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := &Stats{
+				admins: make(map[string]string),
+			}
+			s.AddToStats(tt.hash, tt.all)
+			if !tt.expected(s) {
+				t.Errorf("AddToStats() failed requirements for %v. Stats: %+v", tt.name, s)
+			}
+		})
+	}
+}

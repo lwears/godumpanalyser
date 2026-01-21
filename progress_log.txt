@@ -219,9 +219,9 @@ TASK EXECUTION LOG
 
 ================================================================================
 
-Progress: 8/19 tasks completed (42.1%)
+Progress: 9/19 tasks completed (47.4%)
 P0 Critical: 6/6 completed
-P1 High: 2/6 completed
+P1 High: 3/6 completed
 
 ================================================================================
 
@@ -268,3 +268,54 @@ P1 High: 2/6 completed
     Status: ✅ COMPLETE
 
     Notes: Reduced dead code and improved project quality by removing unused error definitions.
+
+================================================================================
+
+[T009] Add unit tests for ParseHash function - COMPLETED (2026-01-21)
+    Priority: P1 (High)
+    Category: Testing
+    Complexity: Medium
+
+    Changes Made:
+    - Implemented table-driven unit tests for ParseHash in main_test.go
+    - Added 7 test cases covering valid/invalid input, admins, and computers
+    - Replaced old benchmark that called main() with safe placeholders
+
+    Files Modified:
+    - main_test.go (entire file updated)
+
+    Verification:
+    ✓ go build -v: Successful compilation
+    ✓ go test -v: All 7 test cases passed
+
+    Status: ✅ COMPLETE
+
+    Notes: Established baseline testing for core parsing logic. Tests cover both 
+    successful parsing and various error states.
+
+[T010] Add unit tests for AddToStats function - COMPLETED (2026-01-21)
+    Priority: P1 (High)
+    Category: Testing
+    Complexity: Medium
+
+    Changes Made:
+    - Implemented table-driven unit tests for AddToStats in main_test.go
+    - Added 6 test cases covering:
+        - Enabled/disabled accounts
+        - Computer account detection
+        - Admin user tracking
+        - Domain normalization
+        - LM hash extraction
+        - Blank password detection (with -all flag)
+
+    Files Modified:
+    - main_test.go (added TestAddToStats)
+
+    Verification:
+    ✓ go build -v: Successful compilation
+    ✓ go test -v: All 6 new test cases passed (Total: 13 tests passing)
+
+    Status: ✅ COMPLETE
+
+    Notes: Verified account statistics logic including edge cases like disabled 
+    accounts and computer account filtering.
