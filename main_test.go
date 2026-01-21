@@ -2,6 +2,7 @@ package main
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -218,6 +219,81 @@ func TestAddToStats(t *testing.T) {
 			s.AddToStats(tt.hash, tt.all)
 			if !tt.expected(s) {
 				t.Errorf("AddToStats() failed requirements for %v. Stats: %+v", tt.name, s)
+			}
+		})
+	}
+}
+
+func TestBuildMoreStats(t *testing.T) {
+	tests := []struct {
+		name      string
+		idxHashes IndexedHashes
+		want      func(BuiltStats) bool
+	}{
+		{
+			name: "single occurrence hash (no duplicates)",
+			idxHashes: IndexedHashes{
+				"hash1": {"user1"},
+				"hash2": {"user2"},
+			},
+			want: func(bs BuiltStats) bool {
+				return len(bs.duplicatedHashes) == 0 && len(bs.ntlmCsvRecords) == 0 && len(bs.latexLines) == 0
+			},
+		},
+		{
+			name: "duplicated hashes found",
+			idxHashes: IndexedHashes{
+				"hash1": {"user1", "user2"},
+				"hash2": {"user3"},
+				"hash3": {"user4", "user5", "user6"},
+			},
+			want: func(bs BuiltStats) bool {
+				// Should have 2 duplicated hashes (hash1 and hash3)
+				if len(bs.duplicatedHashes) != 2 {
+					return false
+				}
+				// Verify CSV records count
+				if len(bs.ntlmCsvRecords) != 2 {
+					return false
+				}
+				// Verify sorting (most frequent first)
+				// hash3 (3 users) should be first, hash1 (2 users) second
+				if bs.ntlmCsvRecords[0][0] != "3" || bs.ntlmCsvRecords[0][1] != "hash3" {
+					return false
+				}
+				if bs.ntlmCsvRecords[1][0] != "2" || bs.ntlmCsvRecords[1][1] != "hash1" {
+					return false
+				}
+				// Verify masked hash in latex lines
+				// 31 chars hash (less than 32)
+				// But let's check a standard 32 char hash logic in real code
+				return len(bs.latexLines) == 2
+			},
+		},
+		{
+			name: "masked hash logic",
+			idxHashes: IndexedHashes{
+				"12345678901234567890123456789012": {"user1", "user2"},
+			},
+			want: func(bs BuiltStats) bool {
+				expectedMasked := "1234**************9012"
+				found := false
+				for _, line := range bs.latexLines {
+					if strings.Contains(line, expectedMasked) {
+						found = true
+						break
+					}
+				}
+				return found
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := BuildMoreStats(tt.idxHashes)
+			if !tt.want(got) {
+				t.Errorf("BuildMoreStats() for %v got unexpected results: %+v", tt.name, got)
 			}
 		})
 	}
