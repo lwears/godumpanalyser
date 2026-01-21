@@ -84,7 +84,7 @@ func main() {
 		log.Fatalf("Error loading secrets: %s", err)
 	}
 
-	builtStats := BuildMoreStats(indexedHashes)
+	builtStats := BuildDuplicateHashStats(indexedHashes)
 
 	duplicatedAdmins := FindDuplicateAdmins(builtStats.duplicatedHashes, stats.admins)
 
@@ -217,7 +217,7 @@ func (s *Stats) AddToStats(h Hash, all bool) {
 }
 
 // rename
-func BuildMoreStats(idxHashes IndexedHashes) BuiltStats {
+func BuildDuplicateHashStats(idxHashes IndexedHashes) BuiltStats {
 	builtStats := BuiltStats{duplicatedHashes: make(map[string]HashStat), latexLines: make([]string, 0), ntlmCsvRecords: make([][]string, 0)}
 
 	pairs := ToPairs[string, []string](idxHashes)

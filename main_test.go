@@ -225,7 +225,7 @@ func TestAddToStats(t *testing.T) {
 	}
 }
 
-func TestBuildMoreStats(t *testing.T) {
+func TestBuildDuplicateHashStats(t *testing.T) {
 	tests := []struct {
 		name      string
 		idxHashes IndexedHashes
@@ -292,9 +292,9 @@ func TestBuildMoreStats(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := BuildMoreStats(tt.idxHashes)
+			got := BuildDuplicateHashStats(tt.idxHashes)
 			if !tt.want(got) {
-				t.Errorf("BuildMoreStats() for %v got unexpected results: %+v", tt.name, got)
+				t.Errorf("BuildDuplicateHashStats() for %v got unexpected results: %+v", tt.name, got)
 			}
 		})
 	}
