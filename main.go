@@ -161,14 +161,15 @@ func LoadFileAndProcess(secretsFile string, includeDisabled bool, stats *Stats, 
 
 	sc := bufio.NewScanner(file)
 
+	errCount := 0
 	for sc.Scan() {
 		ph, err := ParseHash(sc.Text(), stats.admins)
 		if err != nil {
-			// Is it worth trying to skip to the next iteration with 'continue'?
-			// problem is that these files can contain thousands of lines. I don't want an error for each line.
-			// then my only idea is an errLineCount or something. if errLineCount >= 3 log.fatal...
-			// log.Fatal(err)
-			return fmt.Errorf("error reading hash line: %s", sc.Text())
+			errCount++
+			if errCount >= 10 {
+				return fmt.Errorf("too many malformed lines, last error: %w", err)
+			}
+			continue
 		}
 		stats.AddToStats(ph, includeDisabled)
 
