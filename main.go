@@ -277,6 +277,7 @@ func WriteLaTeX(lines []string) error {
 	if err != nil {
 		return fmt.Errorf("error creating file: %s", err)
 	}
+	defer latexFile.Close()
 
 	for _, line := range lines {
 		builder.WriteString(line)
