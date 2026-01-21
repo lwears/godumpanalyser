@@ -219,10 +219,10 @@ TASK EXECUTION LOG
 
 ================================================================================
 
-Progress: 14/19 tasks completed (73.7%)
+Progress: 15/19 tasks completed (78.9%)
 P0 Critical: 6/6 completed
 P1 High: 6/6 completed
-P2 Medium: 2/4 completed
+P2 Medium: 3/4 completed
 
 ================================================================================
 
@@ -315,6 +315,8 @@ P2 Medium: 2/4 completed
     Notes: Established baseline testing for core parsing logic. Tests cover both 
     successful parsing and various error states.
 
+================================================================================
+
 [T010] Add unit tests for AddToStats function - COMPLETED (2026-01-21)
     Priority: P1 (High)
     Category: Testing
@@ -342,6 +344,8 @@ P2 Medium: 2/4 completed
     Notes: Verified account statistics logic including edge cases like disabled 
     accounts and computer account filtering.
 
+================================================================================
+
 [T011] Add unit tests for BuildMoreStats function - COMPLETED (2026-01-21)
     Priority: P1 (High)
     Category: Testing
@@ -365,6 +369,8 @@ P2 Medium: 2/4 completed
 
     Notes: BuildMoreStats logic is now verified, ensuring duplicate detection and 
     formatting works as expected.
+
+================================================================================
 
 [T012] Add unit tests for FindDuplicateAdmins function - COMPLETED (2026-01-21)
     Priority: P1 (High)
@@ -390,6 +396,8 @@ P2 Medium: 2/4 completed
     Notes: Verified the detection of administrative accounts sharing passwords with 
     other accounts in the dump.
 
+================================================================================
+
 [T013] Rename BuildMoreStats to descriptive name - COMPLETED (2026-01-21)
     Priority: P2 (Medium)
     Category: Refactoring
@@ -413,3 +421,25 @@ P2 Medium: 2/4 completed
 
     Notes: Improved code readability by using a more descriptive name for the 
     duplicate hash analysis logic.
+
+================================================================================
+
+[T015] Fix benchmark test that calls main() - COMPLETED (2026-01-21)
+    Priority: P2 (Medium)
+    Category: Testing
+    Complexity: Low
+
+    Changes Made:
+    - Replaced dummy benchmark functions (benchmarkFact and BenchmarkFact20) with a proper BenchmarkParseHash.
+    - Implemented efficient benchmarking of ParseHash logic with timer reset.
+
+    Files Modified:
+    - main_test.go (removed 7 lines, added 10 lines)
+
+    Verification:
+    ✓ go build -v: Successful compilation
+    ✓ go test -v -bench=.: BenchmarkParseHash executed successfully (3232170 iterations at 371.3 ns/op)
+
+    Status: ✅ COMPLETE
+
+    Notes: Fixed potential test failures and established performance baseline for core parsing logic.

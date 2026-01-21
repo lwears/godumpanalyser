@@ -117,13 +117,14 @@ func TestParseHash(t *testing.T) {
 	}
 }
 
-func benchmarkFact(b *testing.B) {
-	// Dummy benchmark to satisfy original file structure if needed,
-	// but fixed to avoid calling main() which fails without args.
-}
+func BenchmarkParseHash(b *testing.B) {
+	line := "DOMAIN\\user:500:aad3b435b51404eeaad3b435b51404ee:31d6cfe0d16ae931b73c59d7e0c089c0:::enabled"
+	admins := map[string]string{"administrator": ""}
 
-func BenchmarkFact20(b *testing.B) {
-	benchmarkFact(b)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		_, _ = ParseHash(line, admins)
+	}
 }
 
 func TestAddToStats(t *testing.T) {
