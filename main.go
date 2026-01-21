@@ -357,7 +357,7 @@ type KeyValue[K comparable, V any] struct {
 }
 
 func ToPairs[K string, V any](slice map[K]V) []KeyValue[K, V] {
-	pairs := make([]KeyValue[K, V], len(slice))
+	pairs := make([]KeyValue[K, V], 0, len(slice))
 
 	for key, value := range slice {
 		pairs = append(pairs, KeyValue[K, V]{Key: key, Value: value})
