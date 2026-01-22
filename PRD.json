@@ -1,0 +1,219 @@
+{
+  "project": "godumpanalyser",
+  "phase": "Phase 2 - Quality & Improvement",
+  "created": "2026-01-21",
+  "build_commands": {
+    "build": "go build -v",
+    "test": "go test -v",
+    "run": "go run . <secrets_file> [admins_file] [-all]"
+  },
+  "tasks": [
+    {
+      "id": "T001",
+      "title": "Fix typo in LATEX_FILENMAE constant",
+      "priority": "P0",
+      "complexity": "trivial",
+      "category": "bug-fix",
+      "description": "Constant on line 22 has typo: LATEX_FILENMAE should be LATEX_FILENAME. Also used on lines 268 and 281.",
+      "files": ["main.go"],
+      "estimated_lines": 3
+    },
+    {
+      "id": "T002",
+      "title": "Fix log.Fatal() missing error message",
+      "priority": "P0",
+      "complexity": "trivial",
+      "category": "bug-fix",
+      "description": "Line 76: log.Fatal() called without error message when ReadOptions fails. Should output the error.",
+      "files": ["main.go"],
+      "estimated_lines": 1
+    },
+    {
+      "id": "T003",
+      "title": "Fix ToPairs function bug causing nil entries",
+      "priority": "P0",
+      "complexity": "low",
+      "category": "bug-fix",
+      "description": "Lines 359-366: ToPairs initializes slice with len(slice) but then appends, creating nil entries at start. Should use make([]KeyValue[K, V], 0, len(slice)).",
+      "files": ["main.go"],
+      "estimated_lines": 5
+    },
+    {
+      "id": "T004",
+      "title": "Add missing error handling in WriteToCSV",
+      "priority": "P0",
+      "complexity": "low",
+      "category": "bug-fix",
+      "description": "Lines 252-263: WriteToCSV doesn't check error from csvWriter.WriteAll() or close the file. Add defer close and error checking.",
+      "files": ["main.go"],
+      "estimated_lines": 5
+    },
+    {
+      "id": "T005",
+      "title": "Add missing file close in WriteLaTeX",
+      "priority": "P0",
+      "complexity": "trivial",
+      "category": "bug-fix",
+      "description": "Line 268: WriteLaTeX doesn't close the file after writing. Add defer file.Close().",
+      "files": ["main.go"],
+      "estimated_lines": 2
+    },
+    {
+      "id": "T006",
+      "title": "Add hash length validation before string slicing",
+      "priority": "P0",
+      "complexity": "low",
+      "category": "bug-fix",
+      "description": "Line 233: maskedHash slicing assumes 32-char hash but only validates length on line 293 during parsing. Add validation before slice operation.",
+      "files": ["main.go"],
+      "estimated_lines": 4
+    },
+    {
+      "id": "T007",
+      "title": "Improve error handling for malformed lines",
+      "priority": "P1",
+      "complexity": "medium",
+      "category": "refactoring",
+      "description": "Line 171: Single malformed line causes entire process to fail. Implement graceful error handling with error counter (see comment on lines 167-169).",
+      "files": ["main.go"],
+      "estimated_lines": 15
+    },
+    {
+      "id": "T008",
+      "title": "Remove unused error definitions",
+      "priority": "P1",
+      "complexity": "trivial",
+      "category": "quality",
+      "description": "errors.go defines 4 error variables that are never used in the codebase. Remove dead code or integrate them.",
+      "files": ["errors.go"],
+      "estimated_lines": 12
+    },
+    {
+      "id": "T009",
+      "title": "Add unit tests for ParseHash function",
+      "priority": "P1",
+      "complexity": "medium",
+      "category": "testing",
+      "description": "ParseHash (lines 286-318) has no test coverage. Add tests for valid input, blank lines, malformed lines, computer accounts, admin detection.",
+      "files": ["main_test.go"],
+      "estimated_lines": 60
+    },
+    {
+      "id": "T010",
+      "title": "Add unit tests for AddToStats function",
+      "priority": "P1",
+      "complexity": "medium",
+      "category": "testing",
+      "description": "AddToStats (lines 185-216) has no test coverage. Add tests for enabled/disabled accounts, blank passwords, LM hashes, admin tracking.",
+      "files": ["main_test.go"],
+      "estimated_lines": 50
+    },
+    {
+      "id": "T011",
+      "title": "Add unit tests for BuildMoreStats function",
+      "priority": "P1",
+      "complexity": "medium",
+      "category": "testing",
+      "description": "BuildMoreStats (lines 219-239) has no test coverage. Add tests for duplicate detection, sorting, CSV/LaTeX output generation.",
+      "files": ["main_test.go"],
+      "estimated_lines": 50
+    },
+    {
+      "id": "T012",
+      "title": "Add unit tests for FindDuplicateAdmins function",
+      "priority": "P1",
+      "complexity": "low",
+      "category": "testing",
+      "description": "FindDuplicateAdmins (lines 241-249) has no test coverage. Add tests for admin matching with duplicated hashes.",
+      "files": ["main_test.go"],
+      "estimated_lines": 30
+    },
+    {
+      "id": "T013",
+      "title": "Rename BuildMoreStats to descriptive name",
+      "priority": "P2",
+      "complexity": "trivial",
+      "category": "refactoring",
+      "description": "Line 218 has comment 'rename' and function name is vague. Rename to BuildDuplicateHashStats or similar.",
+      "files": ["main.go"],
+      "estimated_lines": 5
+    },
+    {
+      "id": "T014",
+      "title": "Remove unused SHARED_HASHES constant",
+      "priority": "P2",
+      "complexity": "trivial",
+      "category": "quality",
+      "description": "latex.go lines 15-26: SHARED_HASHES constant is defined but never used in the codebase. Remove dead code.",
+      "files": ["latex.go"],
+      "estimated_lines": 12
+    },
+    {
+      "id": "T015",
+      "title": "Fix benchmark test that calls main()",
+      "priority": "P2",
+      "complexity": "low",
+      "category": "testing",
+      "description": "main_test.go: BenchmarkFact20 calls main() which requires file arguments. Either remove or create proper benchmark with test data.",
+      "files": ["main_test.go"],
+      "estimated_lines": 10
+    },
+    {
+      "id": "T016",
+      "title": "Optimize string concatenation in BuildMoreStats",
+      "priority": "P2",
+      "complexity": "low",
+      "category": "performance",
+      "description": "Line 234: String concatenation in loop for LaTeX lines. Already using strings.Builder in WriteLaTeX but could optimize earlier.",
+      "files": ["main.go"],
+      "estimated_lines": 5
+    },
+    {
+      "id": "T017",
+      "title": "Implement threshold filtering for duplicates",
+      "priority": "P3",
+      "complexity": "medium",
+      "category": "feature",
+      "description": "Line 369 TODO: Add -threshold flag to filter duplicates by count (2,3,4+). Default to >1. Add CLI flag and filtering logic.",
+      "files": ["main.go"],
+      "estimated_lines": 25
+    },
+    {
+      "id": "T018",
+      "title": "Add integration tests with sample data",
+      "priority": "P3",
+      "complexity": "high",
+      "category": "testing",
+      "description": "No integration tests exist. Create tests using example.txt and admins.txt to verify end-to-end functionality.",
+      "files": ["main_test.go"],
+      "estimated_lines": 80
+    },
+    {
+      "id": "T019",
+      "title": "Implement concurrent processing",
+      "priority": "P3",
+      "complexity": "high",
+      "category": "performance",
+      "description": "Comment on line 167 mentions concurrent processing opportunity. Could parallelize hash parsing/processing with goroutines.",
+      "files": ["main.go"],
+      "estimated_lines": 40
+    }
+  ],
+  "summary": {
+    "total_tasks": 19,
+    "by_priority": {
+      "P0": 6,
+      "P1": 6,
+      "P2": 4,
+      "P3": 3
+    },
+    "by_category": {
+      "bug-fix": 6,
+      "testing": 6,
+      "refactoring": 2,
+      "quality": 2,
+      "performance": 2,
+      "feature": 1
+    }
+  }
+}

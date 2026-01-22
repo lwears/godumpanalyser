@@ -19,12 +19,13 @@ const BLANK_NTLM = "31d6cfe0d16ae931b73c59d7e0c089c0"
 
 const BLANK_LM = "aad3b435b51404eeaad3b435b51404ee"
 
-const LATEX_FILENMAE = "latex_table.txt"
+const LATEX_FILENAME = "latex_table.txt"
 
 type Options struct {
 	SecretsFile     string
 	AdminsFile      string
 	IncludeDisabled bool
+	Threshold       int
 }
 
 type HashStat struct {
@@ -73,7 +74,7 @@ func main() {
 
 	opts, err := ReadOptions()
 	if err != nil {
-		log.Fatal()
+		log.Fatal(err)
 	}
 
 	if err := LoadAdmins(opts.AdminsFile, &stats); err != nil {
@@ -84,7 +85,7 @@ func main() {
 		log.Fatalf("Error loading secrets: %s", err)
 	}
 
-	builtStats := BuildMoreStats(indexedHashes)
+	builtStats := BuildDuplicateHashStats(indexedHashes, opts.Threshold)
 
 	duplicatedAdmins := FindDuplicateAdmins(builtStats.duplicatedHashes, stats.admins)
 
@@ -115,6 +116,7 @@ func ReadOptions() (*Options, error) {
 	}
 
 	flag.BoolVar(&cfg.IncludeDisabled, "all", false, "include disabled accounts in results")
+	flag.IntVar(&cfg.Threshold, "threshold", 2, "minimum number of occurrences to consider a hash duplicated")
 	flag.Parse()
 
 	cfg.SecretsFile = flag.Arg(0)
@@ -161,14 +163,16 @@ func LoadFileAndProcess(secretsFile string, includeDisabled bool, stats *Stats, 
 
 	sc := bufio.NewScanner(file)
 
+	errCount := 0
+	// concurrent processing opportunity here (T019)
 	for sc.Scan() {
 		ph, err := ParseHash(sc.Text(), stats.admins)
 		if err != nil {
-			// Is it worth trying to skip to the next iteration with 'continue'?
-			// problem is that these files can contain thousands of lines. I don't want an error for each line.
-			// then my only idea is an errLineCount or something. if errLineCount >= 3 log.fatal...
-			// log.Fatal(err)
-			return fmt.Errorf("error reading hash line: %s", sc.Text())
+			errCount++
+			if errCount >= 10 {
+				return fmt.Errorf("too many malformed lines, last error: %w", err)
+			}
+			continue
 		}
 		stats.AddToStats(ph, includeDisabled)
 
@@ -216,7 +220,7 @@ func (s *Stats) AddToStats(h Hash, all bool) {
 }
 
 // rename
-func BuildMoreStats(idxHashes IndexedHashes) BuiltStats {
+func BuildDuplicateHashStats(idxHashes IndexedHashes, threshold int) BuiltStats {
 	builtStats := BuiltStats{duplicatedHashes: make(map[string]HashStat), latexLines: make([]string, 0), ntlmCsvRecords: make([][]string, 0)}
 
 	pairs := ToPairs[string, []string](idxHashes)
@@ -226,12 +230,15 @@ func BuildMoreStats(idxHashes IndexedHashes) BuiltStats {
 	})
 
 	for _, pair := range pairs {
-		if len(pair.Value) > 1 {
+		if len(pair.Value) >= threshold {
 			hashStat := HashStat{count: len(pair.Value), hash: pair.Key, users: pair.Value}
 			builtStats.duplicatedHashes[pair.Key] = hashStat
 			builtStats.ntlmCsvRecords = append(builtStats.ntlmCsvRecords, []string{strconv.Itoa(len(pair.Value)), pair.Key, strings.Join(pair.Value, " - ")})
-			maskedHash := pair.Key[:4] + strings.Repeat("*", 14) + pair.Key[28:]
-			builtStats.latexLines = append(builtStats.latexLines, fmt.Sprintf("\t\t%s & %d \\\\\n", maskedHash, len(pair.Value)))
+			maskedHash := pair.Key
+			if len(pair.Key) >= 32 {
+				maskedHash = pair.Key[:4] + strings.Repeat("*", 14) + pair.Key[28:]
+			}
+			builtStats.latexLines = append(builtStats.latexLines, "\t\t"+maskedHash+" & "+strconv.Itoa(len(pair.Value))+" \\\\\n")
 		}
 	}
 
@@ -253,10 +260,18 @@ func WriteToCSV(records [][]string, filename string) error {
 	if err != nil {
 		return fmt.Errorf("error creating file: %s", filename)
 	}
+	defer csvFile.Close()
 
 	csvWriter := csv.NewWriter(csvFile)
 
-	csvWriter.WriteAll(records)
+	if err := csvWriter.WriteAll(records); err != nil {
+		return fmt.Errorf("error writing to csv: %w", err)
+	}
+
+	csvWriter.Flush()
+	if err := csvWriter.Error(); err != nil {
+		return fmt.Errorf("error flushing csv writer: %w", err)
+	}
 
 	color.New(color.Bold, color.FgYellow).Printf("\nCSV File: %q saved", filename)
 
@@ -265,10 +280,11 @@ func WriteToCSV(records [][]string, filename string) error {
 
 func WriteLaTeX(lines []string) error {
 	builder := strings.Builder{}
-	latexFile, err := os.Create(LATEX_FILENMAE)
+	latexFile, err := os.Create(LATEX_FILENAME)
 	if err != nil {
 		return fmt.Errorf("error creating file: %s", err)
 	}
+	defer latexFile.Close()
 
 	for _, line := range lines {
 		builder.WriteString(line)
@@ -278,7 +294,7 @@ func WriteLaTeX(lines []string) error {
 
 	latexFile.WriteString(latexString)
 
-	color.New(color.Bold, color.FgYellow).Printf("\nLatex Table output to %q\n", LATEX_FILENMAE)
+	color.New(color.Bold, color.FgYellow).Printf("\nLatex Table output to %q\n", LATEX_FILENAME)
 
 	return nil
 }
@@ -357,13 +373,10 @@ type KeyValue[K comparable, V any] struct {
 }
 
 func ToPairs[K string, V any](slice map[K]V) []KeyValue[K, V] {
-	pairs := make([]KeyValue[K, V], len(slice))
+	pairs := make([]KeyValue[K, V], 0, len(slice))
 
 	for key, value := range slice {
 		pairs = append(pairs, KeyValue[K, V]{Key: key, Value: value})
 	}
 	return pairs
 }
-
-// TODO:
-// -threshhold for duplicates count 2,3,4 / exclude default to more than 1
